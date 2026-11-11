@@ -8,17 +8,77 @@
 	<link href="https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.css" rel="stylesheet" />
 	<script src="https://w.soundcloud.com/player/api.js"></script>
     <style>
-        body { margin: 0; padding: 0; background: #645EFD; }
-        html, body, #map { height: calc(100vh - 140px); }
-        #map { background: linear-gradient(to bottom, #FC6CFA 0%, #645EFD 100%); }
-        iframe { position:fixed; bottom:0;}
-		.maplibregl-popup {
-			max-width: 400px;
+        :root {
+            --nl-pink: #FC6CFA;
+            --nl-indigo: #645EFD;
+            --panel-bg: #6A40D0;
+            --panel-text: #FFFFFF;
+        }
+        body { 
+			margin: 0; 
+			padding: 0; 
+			background: var(--nl-indigo);
+			font-family: "Archivo", sans-serif; 
 		}
+        #app {
+            display: flex;
+            height: calc(100vh - 140px);
+            height: calc(100dvh - 140px);
+        }
+        #map {
+            flex: 1;
+            min-width: 0;
+            background: linear-gradient(to bottom, var(--nl-pink), var(--nl-indigo));
+        }
+        #panel {
+            box-sizing: border-box;
+            width: 360px;
+            padding: 24px 20px;
+            overflow-y: auto;
+            background: var(--panel-bg);
+            color: var(--panel-text);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        #panel h1 { margin: 0 0 12px; font-size: 22px; color: #fff; }
+        #panel h2 { margin: 24px 0 8px; font-size: 16px; color: #fff; }
+        #panel p { margin: 0; }
+        #panel ul { margin: 0; padding-left: 20px; }
+        #panel a { color: #fb9cfd; }
+        #panel a.btn {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: #fff;
+            color: #6A40D0;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        iframe { position: fixed; bottom: 0; }
+        .maplibregl-popup { max-width: 400px; }
+
+        @media (max-width: 700px) {
+            #app { flex-direction: column; }
+            #panel { width: auto; max-height: 40%; padding: 16px; }
+        }
     </style>
 </head>
 <body>
-  <div id="map" aria-label="Wereldkaart met bestemmingen die besproken werden in de Nerdland podcast"></div>
+  <div id="app">
+    <div id="map" aria-label="Wereldkaart met bestemmingen die besproken werden in de Nerdland podcast"></div>
+    <aside id="panel" aria-label="Uitleg bij de kaart">
+      <h1>Bestemming Nerdland</h1>
+      <p>Reisbestemmingen voor nerds. Op deze kaart staan alle plekken die in de Nerdland Podcast aan bod kwamen.</p>
+      <h2>Zo gebruik je de kaart</h2>
+      <ul>
+        <li>Sleep om de globe te draaien.</li>
+        <li>Klik op een cluster om in te zoomen.</li>
+        <li>Klik op een marker voor info en de bijbehorende aflevering.</li>
+      </ul>
+      <a class="btn" href="https://podcast.nerdland.be/" target="_blank" rel="noopener">Naar de podcast</a>
+    </aside>
+  </div>
   
   <script src="config.js"></script>
   <script>
