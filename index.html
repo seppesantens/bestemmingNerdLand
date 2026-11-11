@@ -8,6 +8,34 @@
 	<link href="https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-gl.css" rel="stylesheet" />
 	<script src="https://w.soundcloud.com/player/api.js"></script>
     <style>
+		@font-face {
+			font-family: "Barlow";
+			font-style: normal;
+			font-weight: 400;
+			font-display: swap;
+			src: url("fonts/barlow-v13-latin-regular.woff2") format("woff2");
+		}
+		@font-face {
+			font-family: "Barlow";
+			font-style: normal;
+			font-weight: 600;
+			font-display: swap;
+			src: url("fonts/barlow-v13-latin-600.woff2") format("woff2");
+		}
+		@font-face {
+			font-family: "Barlow";
+			font-style: normal;
+			font-weight: 700;
+			font-display: swap;
+			src: url("fonts/barlow-v13-latin-700.woff2") format("woff2");
+		}
+		@font-face {
+			font-family: "Barlow Condensed";
+			font-style: normal;
+			font-weight: 600;
+			font-display: swap;
+			src: url("barlow-condensed-v13-latin-600.woff2") format("woff2");
+		}
         :root {
             --nl-pink: #FC6CFA;
             --nl-indigo: #645EFD;
@@ -18,7 +46,7 @@
 			margin: 0; 
 			padding: 0; 
 			background: var(--nl-indigo);
-			font-family: "Archivo", sans-serif; 
+			font-family: "Barlow", system-ui, sans-serif;
 		}
         #app {
             display: flex;
@@ -44,8 +72,15 @@
             font-size: 15px;
             line-height: 1.5;
         }
-        #panel h1 { margin: 0 0 12px; font-size: 22px; color: #fff; }
-        #panel h2 { margin: 24px 0 8px; font-size: 16px; color: #fff; }
+		#panel h1, #panel h2 {
+			font-family: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: -0.02em;
+			color: #fff;
+		}
+		#panel h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.1; }
+		#panel h2 { margin: 24px 0 8px; font-size: 20px; }
         #panel p { margin: 0; }
         #panel ul { margin: 0; padding-left: 20px; }
         #panel a { color: #fb9cfd; }
