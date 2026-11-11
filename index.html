@@ -34,7 +34,7 @@
 			font-style: normal;
 			font-weight: 600;
 			font-display: swap;
-			src: url("barlow-condensed-v13-latin-600.woff2") format("woff2");
+			src: url("fonts/barlow-condensed-v13-latin-600.woff2") format("woff2");
 		}
         :root {
             --nl-pink: #FC6CFA;
@@ -76,7 +76,7 @@
 			font-family: "Barlow Condensed", "Barlow", system-ui, sans-serif;
 			font-weight: 600;
 			text-transform: uppercase;
-			letter-spacing: -0.02em;
+			letter-spacing: -0.01em;
 			color: #fff;
 		}
 		#panel h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.1; }
@@ -112,16 +112,25 @@
 <body>
   <div id="app">
     <div id="map" aria-label="Wereldkaart met bestemmingen die besproken werden in de Nerdland podcast"></div>
-    <aside id="panel" aria-label="Uitleg bij de kaart">
-      <h1>Bestemming Nerdland</h1>
-      <p>Reisbestemmingen voor nerds. Op deze kaart staan alle plekken die in de Nerdland Podcast aan bod kwamen.</p>
-      <h2>Zo gebruik je de kaart</h2>
-      <ul>
-        <li>Sleep om de globe te draaien.</li>
-        <li>Klik op een cluster om in te zoomen.</li>
-        <li>Klik op een marker voor info en de bijbehorende aflevering.</li>
-      </ul>
-      <a class="btn" href="https://podcast.nerdland.be/" target="_blank" rel="noopener">Naar de podcast</a>
+    <aside id="panel" aria-label="Informatie bij de kaart">
+      <section id="panel-intro">
+        <h1>Bestemming Nerdland</h1>
+        <p>Reisbestemmingen voor nerds. Op deze kaart staan alle plekken die in de Nerdland Podcast aan bod kwamen.</p>
+        <h2>Zo gebruik je de kaart</h2>
+        <ul>
+          <li>Sleep om de globe te draaien.</li>
+          <li>Klik op een cluster om in te zoomen.</li>
+          <li>Klik op een marker voor info en de bijbehorende aflevering.</li>
+        </ul>
+        <a class="btn" href="https://podcast.nerdland.be/" target="_blank" rel="noopener">Naar de podcast</a>
+      </section>
+
+      <section id="panel-place" hidden>
+        <button type="button" id="panel-back">← Terug naar uitleg</button>
+        <div id="place-content" aria-live="polite">
+          <p>(Hier komt de plekinfo.)</p>
+        </div>
+      </section>
     </aside>
   </div>
   
