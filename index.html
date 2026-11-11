@@ -117,7 +117,6 @@
             border: 3px solid rgba(0, 0, 0, 0.35);
         }
 		iframe { position: fixed; bottom: 0; }
-        .maplibregl-popup { max-width: 400px; }
 
         @media (max-width: 700px) {
             #app { flex-direction: column; }
@@ -284,11 +283,6 @@
 		}
 	}
 
-	// TIJDELIJK, alleen om te testen. Verwijderen in stap 2d.
-	window.showPlace = showPlace;
-	window.showIntro = showIntro;
-	window.getWikiDataItem = getWikiDataItem;
-
     const map = new maplibregl.Map({
         container: 'map',
         style: `https://api.maptiler.com/maps/01a1c736-563f-7273-a8a8-8bf2b8ffefad/style.json?key=${window.NRDL.maptilerKey}`,
@@ -391,38 +385,29 @@
             });
         });
 
-		// When a click event occurs on a feature in the places layer, open a popup at the
-		// location of the feature, with description HTML from its properties.
+		// When a marker is clicked, show the place info in the side panel
+		// and load the most recent clip in the player.
 		map.on('click', 'places', (e) => {
-			const coordinates = e.features[0].geometry.coordinates.slice();
 			const WD_id = e.features[0].properties.WD_id;
-	    		
-			// Get the most recent clip for a Wikidata id from NRDLclips
-	     	if (!NRDLclips[WD_id]) {
-        	  console.warn(`Geen clip gevonden voor ${WD_id}`);
-        	  return;
-    		}
-	    	
-	    	const latest = getLatestClip(NRDLclips[WD_id]);
-	    	const SC_link = latest.SC_link;
-	    	const SC_stfr = latest.SC_stfr;
 
-			// Ensure that if the map is zoomed out such that multiple
-			// copies of the feature are visible, the popup appears
-			// over the copy being pointed to.
-			while (Math.abs(e.lngLat.lng - coordinates[0]) > 180) {
-				coordinates[0] += e.lngLat.lng > coordinates[0] ? 360 : -360;
-			}            
-			
-			getWikiDataItem(WD_id, coordinates);
-			
+			getWikiDataItem(WD_id);
+
+			// Get the most recent clip for a Wikidata id from NRDLclips
+			if (!NRDLclips[WD_id]) {
+				console.warn(`Geen clip gevonden voor ${WD_id}`);
+				return;
+			}
+
+			const latest = getLatestClip(NRDLclips[WD_id]);
+			const SC_link = latest.SC_link;
+			const SC_stfr = latest.SC_stfr;
+
 			var iframeElement = document.querySelector('iframe');
-			var widget= SC.Widget(iframeElement);
+			var widget = SC.Widget(iframeElement);
 			widget.load(SC_link, {'visual':'true'});
 			widget.bind(SC.Widget.Events.READY,function(){ //When player is ready, attach an event
 				widget.seekTo(SC_stfr);
 			});
-				
 		});
 
 		// Change the cursor to a pointer when the mouse is over the places or clusters layer.
