@@ -49,20 +49,23 @@
 			font-family: "Barlow", system-ui, sans-serif;
 		}
         #app {
-            display: flex;
+            position: relative;
             height: calc(100vh - 140px);
             height: calc(100dvh - 140px);
             background: linear-gradient(to bottom, var(--nl-pink), var(--nl-indigo));
         }
         #map {
-            flex: 1;
-            min-width: 0;
+            position: absolute;
+            inset: 0;
         }
         #panel {
-            order: -1;
-			box-sizing: border-box;
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            bottom: 16px;
+            z-index: 1;
+            box-sizing: border-box;
             width: 360px;
-            margin: 16px 0 16px 16px;
             padding: 24px 20px;
             overflow-y: auto;
             background: var(--panel-bg);
@@ -119,10 +122,11 @@
 		iframe { position: fixed; bottom: 0; }
 
         @media (max-width: 700px) {
-            #app { flex-direction: column; }
+            #app { display: flex; flex-direction: column; }
+            #map { position: relative; inset: auto; flex: 1; min-height: 0; }
             #panel {
-                order: 0;
-				width: auto;
+                position: static;
+                width: auto;
                 max-height: 40%;
                 margin: 0 12px 12px;
                 padding: 16px;
@@ -300,6 +304,19 @@
             type: 'globe', // Set projection to globe
         });		
     });
+
+	// Keep the globe centred in the part of the map that the panel doesn't cover.
+	const wideLayout = window.matchMedia('(min-width: 701px)');
+
+	function updateMapPadding() {
+		const left = wideLayout.matches
+			? Math.round(panelEl.getBoundingClientRect().right) + 16
+			: 0;
+		map.setPadding({ left, top: 0, right: 0, bottom: 0 });
+	}
+
+	updateMapPadding();
+	wideLayout.addEventListener('change', updateMapPadding);
     
     map.on('load', async () => {
 		// SoundCloud initialisatie
