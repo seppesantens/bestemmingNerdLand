@@ -94,7 +94,29 @@
             font-weight: 600;
             text-decoration: none;
         }
-        iframe { position: fixed; bottom: 0; }
+		[hidden] { display: none !important; }
+		#panel #panel-back {
+			background: none;
+			border: 0;
+			padding: 4px 0;
+			margin-bottom: 12px;
+			color: #fb9cfd;
+			font: inherit;
+			cursor: pointer;
+		}
+		#panel #panel-back:hover { text-decoration: underline; }
+		#panel #panel-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        #place-content h2 { margin: 0 0 4px; font-size: 28px; line-height: 1.1; }
+        #place-content .desc { margin-bottom: 12px; }
+        #place-content img {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin-top: 16px;
+            box-sizing: border-box;
+            border: 3px solid rgba(0, 0, 0, 0.35);
+        }
+		iframe { position: fixed; bottom: 0; }
         .maplibregl-popup { max-width: 400px; }
 
         @media (max-width: 700px) {
@@ -115,20 +137,20 @@
     <aside id="panel" aria-label="Informatie bij de kaart">
       <section id="panel-intro">
         <h1>Bestemming Nerdland</h1>
-        <p>Reisbestemmingen voor nerds. Op deze kaart staan alle plekken die in de Nerdland Podcast aan bod kwamen.</p>
+        <p>Inspiratie nodig voor je volgende uitstap of reis? Nerdland to the rescue! Op deze kaart vind je heel wat "Nerdland bestemmingen" die in de podcast aan bod kwamen.</p>
         <h2>Zo gebruik je de kaart</h2>
         <ul>
           <li>Sleep om de globe te draaien.</li>
           <li>Klik op een cluster om in te zoomen.</li>
-          <li>Klik op een marker voor info en de bijbehorende aflevering.</li>
+          <li>Klik op een marker voor info en het bijbehorende fragment.</li>
         </ul>
         <a class="btn" href="https://podcast.nerdland.be/" target="_blank" rel="noopener">Naar de podcast</a>
       </section>
 
       <section id="panel-place" hidden>
-        <button type="button" id="panel-back">← Terug naar uitleg</button>
+        <button type="button" id="panel-back">← Terug</button>
         <div id="place-content" aria-live="polite">
-          <p>(Hier komt de plekinfo.)</p>
+          <p>(Hier komt de info over de bestemming.)</p>
         </div>
       </section>
     </aside>
@@ -164,57 +186,108 @@
 	  return latest;
 	}
 
-	async function getWikiDataItem(WD_id, coordinates) {
-	  const WikiData_url = "https://www.wikidata.org/wiki/Special:EntityData/" + WD_id + ".json";
-	  
-	  try {
-		const response = await fetch(WikiData_url);
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status} while fetching ${WikiData_url}`);
-		}
-		const WikiDataItem = await response.json();
-		
-		const entities = WikiDataItem["entities"][WD_id];
-		if (!entities || "missing" in entities) {
-			throw new Error(`Geen Wikidata-item gevonden voor ${WD_id}`);
-		}
+	const panelEl = document.getElementById('panel');
+	const panelIntro = document.getElementById('panel-intro');
+	const panelPlace = document.getElementById('panel-place');
+	const placeContent = document.getElementById('place-content');
+	let placeRequest = 0;
 
-		const label = entities["labels"]?.["nl"]?.["value"]
-			?? entities["labels"]?.["en"]?.["value"]
-			?? WD_id;
-		const description = entities["descriptions"]?.["nl"]?.["value"]
-			?? entities["descriptions"]?.["en"]?.["value"]
-			?? "";
-
-		let popupHTML = `<p><strong>${label}</strong><br>${description}`;
-
-		// Check whether the Wikidata item has a Dutch Wikipedia page
-		if (entities["sitelinks"]?.["nlwiki"]?.["url"]) {
-			const WP_link = entities["sitelinks"]["nlwiki"]["url"];
-			popupHTML += `<br><a href="${WP_link}" target="_blank">lees meer op Wikipedia</a>`;
-		}
-
-		popupHTML += "</p>";
-		
-		// Check whether the Wikidata item has an image (P18). If so, show it.
-		if (entities["claims"]?.["P18"]?.[0]?.["mainsnak"]?.["datavalue"]?.["value"]) {
-			const filename = entities["claims"]["P18"][0]["mainsnak"]["datavalue"]["value"];
-			const imgURL = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(filename.trim());
-			popupHTML += `<img src="${imgURL}" width="100%">`;
-		}
-
-		new maplibregl.Popup()
-			.setLngLat(coordinates)
-			.setHTML(popupHTML)
-			.addTo(map);
-		} catch (error) {
-		console.error("Fout bij ophalen Wikidata:", error);
-		new maplibregl.Popup()
-			.setLngLat(coordinates)
-			.setHTML(`<p>Kon geen informatie ophalen voor <a href="https://www.wikidata.org/wiki/${WD_id}" target="_blank">${WD_id}</a>.</p>`)
-			.addTo(map);
-	  }
+	function showIntro() {
+		placeRequest++; // negeer een aanvraag die nog onderweg is
+		panelPlace.hidden = true;
+		panelIntro.hidden = false;
+		panelEl.scrollTop = 0;
 	}
+
+	function showPlace() {
+		panelIntro.hidden = true;
+		panelPlace.hidden = false;
+		panelEl.scrollTop = 0;
+	}
+
+	document.getElementById('panel-back').addEventListener('click', showIntro);
+
+	async function getWikiDataItem(WD_id) {
+		const requestId = ++placeRequest;
+		const WikiData_url = "https://www.wikidata.org/wiki/Special:EntityData/" + WD_id + ".json";
+
+		const loading = document.createElement('p');
+		loading.textContent = 'Laden…';
+		placeContent.replaceChildren(loading);
+		showPlace();
+
+		try {
+			const response = await fetch(WikiData_url);
+			if (!response.ok) {
+				throw new Error(`HTTP ${response.status} while fetching ${WikiData_url}`);
+			}
+			const WikiDataItem = await response.json();
+			if (requestId !== placeRequest) return; // intussen is er iets anders aangeklikt
+
+			const entities = WikiDataItem["entities"][WD_id];
+			if (!entities || "missing" in entities) {
+				throw new Error(`Geen Wikidata-item gevonden voor ${WD_id}`);
+			}
+
+			const label = entities["labels"]?.["nl"]?.["value"]
+				?? entities["labels"]?.["en"]?.["value"]
+				?? WD_id;
+			const description = entities["descriptions"]?.["nl"]?.["value"]
+				?? entities["descriptions"]?.["en"]?.["value"]
+				?? "";
+
+			const nodes = [];
+
+			const title = document.createElement('h2');
+			title.textContent = label;
+			nodes.push(title);
+
+			const desc = document.createElement('p');
+			desc.className = 'desc';
+			desc.textContent = description;
+			nodes.push(desc);
+
+			// Check whether the Wikidata item has a Dutch Wikipedia page
+			if (entities["sitelinks"]?.["nlwiki"]?.["url"]) {
+				const link = document.createElement('a');
+				link.href = entities["sitelinks"]["nlwiki"]["url"];
+				link.target = '_blank';
+				link.rel = 'noopener';
+				link.textContent = 'Lees meer op Wikipedia';
+				const p = document.createElement('p');
+				p.append(link);
+				nodes.push(p);
+			}
+
+			// Check whether the Wikidata item has an image (P18). If so, show it.
+			if (entities["claims"]?.["P18"]?.[0]?.["mainsnak"]?.["datavalue"]?.["value"]) {
+				const filename = entities["claims"]["P18"][0]["mainsnak"]["datavalue"]["value"];
+				const img = document.createElement('img');
+				img.src = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(filename.trim()) + "?width=720";
+				img.alt = label;
+				nodes.push(img);
+			}
+
+			placeContent.replaceChildren(...nodes);
+		} catch (error) {
+			if (requestId !== placeRequest) return;
+			console.error("Fout bij ophalen Wikidata:", error);
+			const p = document.createElement('p');
+			p.append('Kon geen informatie ophalen voor ');
+			const link = document.createElement('a');
+			link.href = `https://www.wikidata.org/wiki/${WD_id}`;
+			link.target = '_blank';
+			link.rel = 'noopener';
+			link.textContent = WD_id;
+			p.append(link, '.');
+			placeContent.replaceChildren(p);
+		}
+	}
+
+	// TIJDELIJK, alleen om te testen. Verwijderen in stap 2d.
+	window.showPlace = showPlace;
+	window.showIntro = showIntro;
+	window.getWikiDataItem = getWikiDataItem;
 
     const map = new maplibregl.Map({
         container: 'map',
