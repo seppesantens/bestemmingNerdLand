@@ -332,11 +332,11 @@
 		});
 
 		// Add an image to use as a custom marker
-        const image = await map.loadImage('https://raw.githubusercontent.com/seppesantens/bestemmingNerdLand/refs/heads/main/NerdlandLogo.png');
+        const image = await map.loadImage('./NerdlandLogo.png');
         map.addImage('custom-marker', image.data);
 
 		// load clips data
-		const NRDLclips = await loadJSON('https://raw.githubusercontent.com/seppesantens/bestemmingNerdLand/refs/heads/main/NRDLclips.json');
+		const NRDLclips = await loadJSON('./NRDLclips.json');
 
 		// Add a GeoJSON source
 		map.addSource('places', {
