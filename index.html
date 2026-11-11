@@ -24,19 +24,23 @@
             display: flex;
             height: calc(100vh - 140px);
             height: calc(100dvh - 140px);
+            background: linear-gradient(to bottom, var(--nl-pink), var(--nl-indigo));
         }
         #map {
             flex: 1;
             min-width: 0;
-            background: linear-gradient(to bottom, var(--nl-pink), var(--nl-indigo));
         }
         #panel {
-            box-sizing: border-box;
+            order: -1;
+			box-sizing: border-box;
             width: 360px;
+            margin: 16px 0 16px 16px;
             padding: 24px 20px;
             overflow-y: auto;
             background: var(--panel-bg);
             color: var(--panel-text);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 16px;
             font-size: 15px;
             line-height: 1.5;
         }
@@ -60,7 +64,13 @@
 
         @media (max-width: 700px) {
             #app { flex-direction: column; }
-            #panel { width: auto; max-height: 40%; padding: 16px; }
+            #panel {
+                order: 0;
+				width: auto;
+                max-height: 40%;
+                margin: 0 12px 12px;
+                padding: 16px;
+            }
         }
     </style>
 </head>
