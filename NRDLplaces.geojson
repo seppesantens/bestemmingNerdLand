@@ -806,6 +806,45 @@
         ],
         "type": "Point"
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "WD_id": "Q4920967"
+      },
+      "geometry": {
+        "coordinates": [
+          -103.91856,
+          43.17110
+        ],
+        "type": "Point"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "WD_id": "Q2543042"
+      },
+      "geometry": {
+        "coordinates": [
+          23.553979,
+          -27.846489
+        ],
+        "type": "Point"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "WD_id": "Q31063"
+      },
+      "geometry": {
+        "coordinates": [
+          105.6275,
+          -10.4900
+        ],
+        "type": "Point"
+      }
     }
   ]
 }
