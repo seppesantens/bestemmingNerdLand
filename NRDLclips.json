@@ -461,5 +461,19 @@
 	  "SC_link": "https://soundcloud.com/lieven-scheire/nerdland-maandoverzicht-september-2026",
       "SC_stfr": 4519000
     }
+  ],
+  "Q4464341": [
+    {
+	  "EP_date": "2026-10",
+	  "SC_link": "https://soundcloud.com/lieven-scheire/nerdland-maandoverzicht-oktober-2026",
+      "SC_stfr": 5946600
+    }
+  ],
+  "Q1569514": [
+    {
+	  "EP_date": "2026-11",
+	  "SC_link": "https://soundcloud.com/lieven-scheire/nerdland-maandoverzicht-november-2026",
+      "SC_stfr": 182000
+    }
   ]
 }

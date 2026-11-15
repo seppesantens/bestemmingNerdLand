@@ -845,6 +845,32 @@
         ],
         "type": "Point"
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "WD_id": "Q4464341"
+      },
+      "geometry": {
+        "coordinates": [
+          3.719398,
+          51.03687
+        ],
+        "type": "Point"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "WD_id": "Q1569514"
+      },
+      "geometry": {
+        "coordinates": [
+          -63.453056,
+          -89.99
+        ],
+        "type": "Point"
+      }
     }
   ]
 }
