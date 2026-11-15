@@ -119,6 +119,13 @@
             box-sizing: border-box;
             border: 3px solid rgba(0, 0, 0, 0.35);
         }
+		.polar-marker {
+			padding: 0;
+			border: 0;
+			background: transparent center / contain no-repeat;
+			cursor: pointer;
+		}
+		.polar-marker:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 		iframe { position: fixed; bottom: 0; }
 
         @media (max-width: 700px) {
@@ -287,15 +294,54 @@
 		}
 	}
 
-    const map = new maplibregl.Map({
+    // Clips per Wikidata-id; wordt gevuld zodra de kaart geladen is.
+	let NRDLclips = {};
+
+	// Toon de info van een bestemming in het paneel en laad het nieuwste fragment.
+	// Gebruikt door zowel de kaartlaag 'places' als de poolmarkers.
+	function selectPlace(WD_id) {
+		getWikiDataItem(WD_id);
+
+		if (!NRDLclips[WD_id]) {
+			console.warn(`Geen clip gevonden voor ${WD_id}`);
+			return;
+		}
+
+		const latest = getLatestClip(NRDLclips[WD_id]);
+		const SC_link = latest.SC_link;
+		const SC_stfr = latest.SC_stfr;
+
+		const iframeElement = document.querySelector('iframe');
+		const widget = SC.Widget(iframeElement);
+		widget.load(SC_link, {'visual':'true'});
+		widget.bind(SC.Widget.Events.READY,function(){ //When player is ready, attach an event
+			widget.seekTo(SC_stfr);
+		});
+	}
+
+	// Schaal van het markericoon in de laag 'places' (zelfde stops als 'icon-size').
+	function markerScale(zoom) {
+		const stops = [[1, 0.23], [6, 0.3], [10, 0.4]];
+		if (zoom <= stops[0][0]) return stops[0][1];
+		for (let i = 1; i < stops.length; i++) {
+			if (zoom <= stops[i][0]) {
+				const [z0, s0] = stops[i - 1];
+				const [z1, s1] = stops[i];
+				return s0 + (s1 - s0) * (zoom - z0) / (z1 - z0);
+			}
+		}
+		return stops[stops.length - 1][1];
+	}
+
+	const map = new maplibregl.Map({
         container: 'map',
         style: `https://api.maptiler.com/maps/01a1c736-563f-7273-a8a8-8bf2b8ffefad/style.json?key=${window.NRDL.maptilerKey}`,
         center: [0, 50],
         zoom: 1,
-        maxBounds:[
-			[-169, -80],
-			[190, 85]
-        ]
+		renderWorldCopies: false,
+		canvasContextAttributes: {
+			antialias: true
+		}
     });
 	
 	map.addControl(new maplibregl.GlobeControl(), 'top-right');
@@ -336,15 +382,61 @@
         map.addImage('custom-marker', image.data);
 
 		// load clips data
-		const NRDLclips = await loadJSON('./NRDLclips.json');
+		NRDLclips = await loadJSON('./NRDLclips.json');
 
-		// Add a GeoJSON source
+		// Load places and split off the polar ones. Web Mercator tiles stop at about
+		// ±85.05° latitude, so points beyond that get an HTML marker instead.
+		// The source file keeps the real coordinates.
+		const POLAR_LAT = 85;
+		const allPlaces = await loadJSON('./NRDLplaces.geojson');
+		const isPolar = (f) => Math.abs(f.geometry.coordinates[1]) > POLAR_LAT;
+
+		// Add a GeoJSON source (without the polar places)
 		map.addSource('places', {
 			'type': 'geojson',
-			'data': './NRDLplaces.geojson',  
+			'data': {
+				type: 'FeatureCollection',
+				features: allPlaces.features.filter((f) => !isPolar(f))
+			},
 			cluster: true,
 			clusterMaxZoom: 9,
-			clusterRadius: 25 // Radius of each cluster when clustering points			
+			clusterRadius: 25 // Radius of each cluster when clustering points
+		});
+
+		// Polar places: HTML markers, sized like the 'places' symbol layer
+		const polarMarkers = allPlaces.features.filter(isPolar).map((f) => {
+			const [lng, lat] = f.geometry.coordinates;
+			const el = document.createElement('button');
+			el.type = 'button';
+			el.className = 'polar-marker';
+			el.setAttribute('aria-label', lat < 0 ? 'Bestemming op de Zuidpool' : 'Bestemming op de Noordpool');
+			el.style.backgroundImage = "url('./NerdlandLogo.png')";
+			el.addEventListener('click', () => selectPlace(f.properties.WD_id));
+
+			new maplibregl.Marker({
+				element: el,
+				anchor: 'bottom',
+				opacityWhenCovered: '0' // hide when on the far side of the globe
+			}).setLngLat([lng, lat]).addTo(map);
+
+			return { el };
+		});
+
+		function updatePolarMarkers() {
+			const scale = markerScale(map.getZoom());
+			for (const { el } of polarMarkers) {
+				el.style.width = `${Math.round(image.data.width * scale)}px`;
+				el.style.height = `${Math.round(image.data.height * scale)}px`;
+			}
+		}
+		updatePolarMarkers();
+		map.on('zoom', updatePolarMarkers);
+
+		// In flat Mercator mode the poles are off the map, so hide the markers there.
+		map.on('projectiontransition', (e) => {
+			for (const { el } of polarMarkers) {
+				el.hidden = e.newProjection === 'mercator';
+			}
 		});
 
 		// cluster layer
@@ -405,26 +497,7 @@
 		// When a marker is clicked, show the place info in the side panel
 		// and load the most recent clip in the player.
 		map.on('click', 'places', (e) => {
-			const WD_id = e.features[0].properties.WD_id;
-
-			getWikiDataItem(WD_id);
-
-			// Get the most recent clip for a Wikidata id from NRDLclips
-			if (!NRDLclips[WD_id]) {
-				console.warn(`Geen clip gevonden voor ${WD_id}`);
-				return;
-			}
-
-			const latest = getLatestClip(NRDLclips[WD_id]);
-			const SC_link = latest.SC_link;
-			const SC_stfr = latest.SC_stfr;
-
-			var iframeElement = document.querySelector('iframe');
-			var widget = SC.Widget(iframeElement);
-			widget.load(SC_link, {'visual':'true'});
-			widget.bind(SC.Widget.Events.READY,function(){ //When player is ready, attach an event
-				widget.seekTo(SC_stfr);
-			});
+			selectPlace(e.features[0].properties.WD_id);
 		});
 
 		// Change the cursor to a pointer when the mouse is over the places or clusters layer.

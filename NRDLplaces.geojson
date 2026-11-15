@@ -871,6 +871,19 @@
         ],
         "type": "Point"
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "WD_id": "Q647227"
+      },
+      "geometry": {
+        "coordinates": [
+          137.3,
+          36.416667
+        ],
+        "type": "Point"
+      }
     }
   ]
 }
