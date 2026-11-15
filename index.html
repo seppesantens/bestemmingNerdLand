@@ -87,16 +87,39 @@
         #panel p { margin: 0; }
         #panel ul { margin: 0; padding-left: 20px; }
         #panel a { color: #fb9cfd; }
-        #panel a.btn {
-            display: inline-block;
-            margin-top: 20px;
-            padding: 10px 20px;
-            border-radius: 999px;
-            background: #fff;
-            color: #6A40D0;
-            font-weight: 600;
-            text-decoration: none;
-        }
+        #panel { display: flex; flex-direction: column; }
+		#panel > * { flex-shrink: 0; }
+		#panel .intro-clip { margin-top: 16px; }
+		#panel .link-btn {
+			background: none;
+			border: 0;
+			padding: 0;
+			font: inherit;
+			color: #fb9cfd;
+			text-decoration: underline;
+			text-align: left;
+			cursor: pointer;
+		}
+		#panel .link-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+		#panel-footer {
+			display: flex;
+			gap: 12px;
+			margin-top: auto;
+			padding-top: 24px;
+		}
+		#panel a.icon-link {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 44px;
+			height: 44px;
+			border-radius: 50%;
+			background: #fff;
+			color: var(--panel-bg);
+		}
+		#panel a.icon-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+		#panel a.icon-link img { width: 28px; height: 28px; object-fit: contain; }
+		#panel a.icon-link svg { width: 24px; height: 24px; }
 		[hidden] { display: none !important; }
 		#panel #panel-back {
 			background: none;
@@ -148,13 +171,13 @@
       <section id="panel-intro">
         <h1>Bestemming Nerdland</h1>
         <p>Inspiratie nodig voor je volgende uitstap of reis? Nerdland to the rescue! Op deze kaart vind je heel wat "Nerdland bestemmingen" die in de podcast aan bod kwamen.</p>
-        <h2>Zo gebruik je de kaart</h2>
+        <p class="intro-clip"><button type="button" id="play-intro-clip" class="link-btn">Hoor hoe Bestemming Nerdland in de podcast werd aangekondigd.</button></p>
+		<h2>Zo gebruik je de kaart</h2>
         <ul>
           <li>Sleep om de globe te draaien.</li>
           <li>Klik op een cluster om in te zoomen.</li>
           <li>Klik op een marker voor info en het bijbehorende fragment.</li>
         </ul>
-        <a class="btn" href="https://podcast.nerdland.be/" target="_blank" rel="noopener">Naar de podcast</a>
       </section>
 
       <section id="panel-place" hidden>
@@ -163,6 +186,15 @@
           <p>(Hier komt de info over de bestemming.)</p>
         </div>
       </section>
+
+      <div id="panel-footer">
+        <a class="icon-link" href="https://podcast.nerdland.be/" target="_blank" rel="noopener" aria-label="Naar de podcast" title="Naar de podcast">
+          <img src="NerdlandLogo.png" alt="">
+        </a>
+        <a class="icon-link" href="https://github.com/seppesantens/bestemmingNerdLand" target="_blank" rel="noopener" aria-label="Bekijk het project op GitHub" title="Bekijk het project op GitHub">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+      </div>
     </aside>
   </div>
   
@@ -294,7 +326,25 @@
 		}
 	}
 
-    // Clips per Wikidata-id; wordt gevuld zodra de kaart geladen is.
+    // Het fragment dat bij het laden van de pagina klaarstaat.
+	const INTRO_CLIP = {
+		link: "https://api.soundcloud.com/tracks/2069232792",
+		stfr: 7552500
+	};
+
+	// Laad een fragment in de SoundCloud-speler en spring naar de starttijd (ms).
+	function playClip(SC_link, SC_stfr) {
+		const widget = SC.Widget(document.querySelector('iframe'));
+		widget.load(SC_link, {'visual':'true'});
+		widget.bind(SC.Widget.Events.READY,function(){ //When player is ready, attach an event
+			widget.seekTo(SC_stfr);
+		});
+	}
+
+	document.getElementById('play-intro-clip')
+		.addEventListener('click', () => playClip(INTRO_CLIP.link, INTRO_CLIP.stfr));
+
+	// Clips per Wikidata-id; wordt gevuld zodra de kaart geladen is.
 	let NRDLclips = {};
 
 	// Toon de info van een bestemming in het paneel en laad het nieuwste fragment.
@@ -308,15 +358,7 @@
 		}
 
 		const latest = getLatestClip(NRDLclips[WD_id]);
-		const SC_link = latest.SC_link;
-		const SC_stfr = latest.SC_stfr;
-
-		const iframeElement = document.querySelector('iframe');
-		const widget = SC.Widget(iframeElement);
-		widget.load(SC_link, {'visual':'true'});
-		widget.bind(SC.Widget.Events.READY,function(){ //When player is ready, attach an event
-			widget.seekTo(SC_stfr);
-		});
+		playClip(latest.SC_link, latest.SC_stfr);
 	}
 
 	// Schaal van het markericoon in de laag 'places' (zelfde stops als 'icon-size').
@@ -365,17 +407,8 @@
 	wideLayout.addEventListener('change', updateMapPadding);
     
     map.on('load', async () => {
-		// SoundCloud initialisatie
-		var iframeElement = document.querySelector('iframe');
-		var widget = SC.Widget(iframeElement);
-
-		const SC_link = "https://api.soundcloud.com/tracks/2069232792";
-		const SC_stfr = 7552500;
-
-		widget.load(SC_link, {'visual':'true'});
-		widget.bind(SC.Widget.Events.READY,function(){ //When player is ready, attach an event
-			widget.seekTo(SC_stfr);
-		});
+		// SoundCloud initialisatie: zet het startfragment klaar
+		playClip(INTRO_CLIP.link, INTRO_CLIP.stfr);
 
 		// Add an image to use as a custom marker
         const image = await map.loadImage('./NerdlandLogo.png');
