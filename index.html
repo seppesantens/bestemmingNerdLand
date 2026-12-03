@@ -137,6 +137,28 @@
 		}
 		#panel #panel-back:hover { text-decoration: underline; }
 		#panel #panel-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+		
+		#other-clips { margin: 16px 0 0; }
+		#panel #other-clips h3 {
+			margin: 0 0 6px;
+			font-family: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+			font-weight: 600;
+			font-size: 18px;
+			text-transform: uppercase;
+			letter-spacing: -0.01em;
+		}
+		#other-clips h3:focus { outline: none; }
+		#other-clips ul { list-style: none; padding-left: 0; }
+		#other-clips li + li { margin-top: 4px; }
+		.sr-only {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
         #place-content h2 { margin: 0 0 4px; font-size: 28px; line-height: 1.1; }
         #place-content .desc { margin-bottom: 12px; }
         #place-content img {
@@ -250,9 +272,67 @@
 	const placeContent = document.getElementById('place-content');
 	let placeRequest = 0;
 
+	const otherClipsEl = document.createElement('div');
+	otherClipsEl.id = 'other-clips';
+	otherClipsEl.hidden = true;
+
+	function formatEpisodeDate(epDate) {
+		const [year, month] = epDate.split('-').map(Number);
+		return new Intl.DateTimeFormat('nl-BE', { month: 'long', year: 'numeric' })
+			.format(new Date(year, month - 1, 1));
+	}
+
+	function clipLabel(clip) {
+		return 'Maandoverzicht ' + formatEpisodeDate(clip.EP_date);
+	}
+
+	// Toon alle clips van de plaats behalve die nu speelt, nieuwste bovenaan.
+	function renderOtherClips(clips, current, { focus = false } = {}) {
+		const others = clips
+			.filter((c) => c !== current)
+			.sort((a, b) =>
+				b.EP_date.localeCompare(a.EP_date) || b.SC_stfr - a.SC_stfr
+			);
+
+		if (others.length === 0) {
+			otherClipsEl.replaceChildren();
+			otherClipsEl.hidden = true;
+			return;
+		}
+
+		const heading = document.createElement('h3');
+		heading.textContent = 'Beluister ook';
+		heading.tabIndex = -1; // programmatisch focusbaar na een klik
+
+		const status = document.createElement('p');
+		status.className = 'sr-only';
+		status.setAttribute('role', 'status');
+		status.textContent = 'Nu speelt: ' + clipLabel(current);
+
+		const list = document.createElement('ul');
+		for (const clip of others) {
+			const li = document.createElement('li');
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'link-btn';
+			btn.textContent = clipLabel(clip);
+			btn.addEventListener('click', () => {
+				playClip(clip.SC_link, clip.SC_stfr);
+				renderOtherClips(clips, clip, { focus: true });
+			});
+			li.append(btn);
+			list.append(li);
+		}
+
+		otherClipsEl.replaceChildren(heading, status, list);
+		otherClipsEl.hidden = false;
+		if (focus) heading.focus();
+	}
+
 	function showIntro() {
 		placeRequest++; // negeer een aanvraag die nog onderweg is
 		panelPlace.hidden = true;
+		otherClipsEl.hidden = true;
 		panelIntro.hidden = false;
 		panelMain.scrollTop = 0;
 	}
@@ -320,6 +400,8 @@
 				nodes.push(p);
 			}
 
+			nodes.push(otherClipsEl);
+
 			// Check whether the Wikidata item has an image (P18). If so, show it.
 			if (entities["claims"]?.["P18"]?.[0]?.["mainsnak"]?.["datavalue"]?.["value"]) {
 				const filename = entities["claims"]["P18"][0]["mainsnak"]["datavalue"]["value"];
@@ -341,7 +423,7 @@
 			link.rel = 'noopener';
 			link.textContent = WD_id;
 			p.append(link, '.');
-			placeContent.replaceChildren(p);
+			placeContent.replaceChildren(p, otherClipsEl);
 		}
 	}
 
@@ -379,13 +461,17 @@
 	function selectPlace(WD_id) {
 		getWikiDataItem(WD_id);
 
-		if (!NRDLclips[WD_id]) {
+		const clips = NRDLclips[WD_id];
+		if (!clips) {
 			console.warn(`Geen clip gevonden voor ${WD_id}`);
+			otherClipsEl.replaceChildren();
+			otherClipsEl.hidden = true;
 			return;
 		}
 
-		const latest = getLatestClip(NRDLclips[WD_id]);
+		const latest = getLatestClip(clips);
 		playClip(latest.SC_link, latest.SC_stfr);
+		renderOtherClips(clips, latest);
 	}
 
 	// Schaal van het markericoon in de laag 'places' (zelfde stops als 'icon-size').
