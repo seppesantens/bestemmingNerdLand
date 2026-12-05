@@ -892,8 +892,8 @@
       },
       "geometry": {
         "coordinates": [
-          4.7578,
-          52.3268
+          4.7694,
+          52.3084
         ],
         "type": "Point"
       }
@@ -907,6 +907,19 @@
         "coordinates": [
           4.789444,
           50.973889
+        ],
+        "type": "Point"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "WD_id": "Q623333"
+      },
+      "geometry": {
+        "coordinates": [
+          -84.5075,
+          39.145
         ],
         "type": "Point"
       }
