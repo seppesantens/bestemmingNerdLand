@@ -888,6 +888,19 @@
     {
       "type": "Feature",
       "properties": {
+        "WD_id": "Q9694"
+      },
+      "geometry": {
+        "coordinates": [
+          4.7578,
+          52.3268
+        ],
+        "type": "Point"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
         "WD_id": "Q18435312"
       },
       "geometry": {
